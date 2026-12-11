@@ -44,3 +44,45 @@ test("affiliate IDs are added to search links", () => {
 test("formatInr uses Indian grouping", () => {
   assert.equal(formatInr(129999), "₹1,29,999");
 });
+
+import { quickReply, parseBudget, plan } from "./offline.ts";
+import { goHref } from "./picks.ts";
+
+test("parseBudget understands Indian ways of writing money", () => {
+  assert.deepEqual(parseBudget("best phone under ₹20,000 for camera"), { maxInr: 20000 });
+  assert.deepEqual(parseBudget("laptop budget 60k"), { maxInr: 60000 });
+  assert.deepEqual(parseBudget("earbuds under rs 3000"), { maxInr: 3000 });
+  assert.deepEqual(parseBudget("tv 30k to 45k"), { minInr: 30000, maxInr: 45000 });
+  assert.deepEqual(parseBudget("fridge around 1 lakh"), { minInr: 80000, maxInr: 115000 });
+  assert.deepEqual(parseBudget("which 1.5 ton AC for Delhi"), {});
+});
+
+test("plan picks category and use", () => {
+  const p = plan("Which 1.5 ton AC should I buy for Delhi summers?");
+  assert.equal(p.category?.id, "ac");
+  assert.equal(p.use?.label, "1.5 ton");
+  assert.equal(plan("Laptop for college coding").use?.label, "coding and college");
+});
+
+test("quickReply produces valid picks with budget filters", () => {
+  const r = quickReply("Best phone under ₹20,000 for camera");
+  const picks = extractPicks(r);
+  assert.equal(picks.length, 2);
+  assert.equal(picks[0].maxInr, 20000);
+  assert.equal(picks[0].query, "smartphone OIS camera");
+  assert.match(visibleText(r), /Quick mode/);
+  assert.equal(extractPicks(quickReply("a nice teapot")).length, 1);
+});
+
+test("price filters reach store URLs", () => {
+  const picks = extractPicks(quickReply("earbuds under 3k"));
+  assert.equal(goHref("amazon", picks[0]), "/go?s=amazon&q=wireless+earbuds&max=3000");
+  assert.equal(
+    storeSearchUrl("amazon", "earbuds", {}, { maxInr: 3000 }),
+    "https://www.amazon.in/s?k=earbuds&rh=p_36:-300000",
+  );
+  assert.equal(
+    storeSearchUrl("flipkart", "tv", {}, { minInr: 30000, maxInr: 45000 }),
+    "https://www.flipkart.com/search?q=tv&p%5B%5D=facets.price_range.from%3D30000&p%5B%5D=facets.price_range.to%3D45000",
+  );
+});

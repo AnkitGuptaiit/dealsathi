@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { systemPrompt } from "@/lib/prompt";
-import { DEMO_REPLY } from "@/lib/demo";
+import { quickReply } from "@/lib/offline";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
       const send = (e: Event) => controller.enqueue(encoder.encode(JSON.stringify(e) + "\n"));
       try {
         if (!process.env.ANTHROPIC_API_KEY) {
-          await streamDemo(send);
+          await streamQuick(history[history.length - 1].content, send);
         } else {
           await streamClaude(history, send);
         }
@@ -123,10 +123,11 @@ function errorMessage(err: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
-async function streamDemo(send: (e: Event) => void) {
-  send({ t: "status", v: "Demo mode: no API key set, showing a sample answer" });
-  for (const chunk of DEMO_REPLY.match(/[\s\S]{1,24}/g) ?? []) {
+// Keyless quick mode: tips + budget-filtered store searches, no AI call.
+async function streamQuick(question: string, send: (e: Event) => void) {
+  const reply = quickReply(question);
+  for (const chunk of reply.match(/[\s\S]{1,40}/g) ?? []) {
     send({ t: "text", v: chunk });
-    await new Promise((r) => setTimeout(r, 15));
+    await new Promise((r) => setTimeout(r, 8));
   }
 }

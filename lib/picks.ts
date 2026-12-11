@@ -11,6 +11,10 @@ export interface Pick {
   priceSource?: string;
   priceUrl?: string;
   stores: StoreId[];
+  /** Store search term, when it differs from the display name (quick mode). */
+  query?: string;
+  minInr?: number;
+  maxInr?: number;
 }
 
 const FENCE = "```picks";
@@ -29,6 +33,10 @@ function safeUrl(value: unknown): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function positiveInt(v: unknown): number | undefined {
+  return typeof v === "number" && v > 0 ? Math.round(v) : undefined;
 }
 
 /** Parses the picks block once the message is complete. Invalid entries are dropped. */
@@ -59,9 +67,20 @@ export function extractPicks(full: string): Pick[] {
       priceSource: price && typeof r.price_source === "string" ? r.price_source.slice(0, 40) : undefined,
       priceUrl: price ? safeUrl(r.price_url) : undefined,
       stores: stores.length ? Array.from(new Set(stores)) : ["amazon", "flipkart"],
+      query: typeof r.query === "string" && r.query.trim() ? r.query.trim().slice(0, 140) : undefined,
+      minInr: positiveInt(r.min_inr),
+      maxInr: positiveInt(r.max_inr),
     });
   }
   return picks;
+}
+
+/** Link to the /go redirect, which adds affiliate IDs and logs the click. */
+export function goHref(store: StoreId, pick: Pick): string {
+  const params = new URLSearchParams({ s: store, q: pick.query ?? pick.name });
+  if (pick.minInr) params.set("min", String(pick.minInr));
+  if (pick.maxInr) params.set("max", String(pick.maxInr));
+  return `/go?${params.toString()}`;
 }
 
 export function formatInr(n: number): string {

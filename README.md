@@ -10,7 +10,7 @@ This is Phase 1 of a shopping super-app. Later modules: cross-store price compar
 - The model ends each answer with a small JSON block of picks. `lib/picks.ts` validates it and the UI renders each pick as a price tag.
 - Every store button goes through `/go`, which adds your affiliate ID and logs a `click_out` event. Click-outs are the main success metric.
 - Prices are shown only when they came from a real search result, with a link to that page.
-- With no API key set, the app runs in demo mode with a sample answer.
+- With no API key set, the app runs in free **quick mode**: buying tips for common categories and store searches already filtered to the budget in the question. No AI cost.
 
 ## Run it locally
 

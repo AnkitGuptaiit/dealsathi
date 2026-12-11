@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { extractPicks, formatInr, visibleText, type Pick } from "@/lib/picks";
+import { extractPicks, formatInr, goHref, visibleText, type Pick } from "@/lib/picks";
 import { STORE_NAMES } from "@/lib/links";
 
 type Turn = { role: "user" | "assistant"; content: string };
@@ -108,8 +108,8 @@ export default function Home() {
           <section className="hello">
             <h1>Tell me what you want to buy.</h1>
             <p>
-              I check Amazon, Flipkart, Croma and other Indian stores, then tell you which one to pick and
-              where to buy it.
+              Tell me what you need and your budget. I'll show what to check before buying and open
+              Amazon, Flipkart, Croma and other stores already filtered to your budget.
             </p>
             <div className="starters">
               {STARTERS.map((s) => (
@@ -214,7 +214,7 @@ function PriceTag({ pick }: { pick: Pick }) {
           <a
             key={s}
             className="store"
-            href={`/go?s=${s}&q=${encodeURIComponent(pick.name)}`}
+            href={goHref(s, pick)}
             target="_blank"
             rel="noopener noreferrer sponsored"
           >
@@ -245,7 +245,9 @@ function Prose({ text }: { text: string }) {
 }
 
 function inline(s: string) {
-  return s.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-    part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
-  );
+  return s.split(/(\*\*[^*]+\*\*|_[^_]+_)/g).map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={i}>{part.slice(2, -2)}</strong>;
+    if (part.length > 2 && part.startsWith("_") && part.endsWith("_")) return <em key={i}>{part.slice(1, -1)}</em>;
+    return part;
+  });
 }
