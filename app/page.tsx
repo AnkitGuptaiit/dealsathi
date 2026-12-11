@@ -96,11 +96,16 @@ export default function Home() {
     <div className="shell">
       <header className="bar">
         <span className="mark">DealSathi</span>
-        {turns.length > 0 && (
-          <button className="ghost" onClick={startOver} disabled={busy}>
-            New chat
-          </button>
-        )}
+        <span className="barlinks">
+          <a className="barlink" href="/extension">
+            Chrome extension
+          </a>
+          {turns.length > 0 && (
+            <button className="ghost" onClick={startOver} disabled={busy}>
+              New chat
+            </button>
+          )}
+        </span>
       </header>
 
       <main className="thread" aria-live="polite">

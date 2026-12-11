@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8" />
+  <title>DealSathi</title>
+  <link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+  <header><span class="mark">DealSathi</span></header>
+  <main>
+    <section id="empty">
+      <h1>Open a product on Amazon.in or Flipkart.</h1>
+      <p>I'll find the same product on other Indian stores, and summarise the page's reviews if your computer supports Chrome's built-in AI.</p>
+      <button id="refresh" class="secondary">Check this tab again</button>
+    </section>
+
+    <section id="product" hidden>
+      <h2 id="title"></h2>
+      <p id="price" class="price"></p>
+      <p class="label">Find it on other stores</p>
+      <div id="stores" class="stores"></div>
+
+      <div class="ai">
+        <p class="label">Review summary</p>
+        <p id="ai-status" class="muted"></p>
+        <button id="summarise" hidden>Summarise with on-device AI</button>
+        <div id="summary" class="summary" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <details class="settings">
+      <summary>Settings</summary>
+      <label>Amazon Associates tag <input id="amazon-id" placeholder="yourtag-21" /></label>
+      <label>Flipkart affiliate ID <input id="flipkart-id" placeholder="your affid" /></label>
+      <button id="save" class="secondary">Save</button>
+      <button id="show-bar" class="secondary">Show the compare bar on pages again</button>
+      <p id="saved" class="muted" aria-live="polite"></p>
+    </details>
+  </main>
+  <script src="stores.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

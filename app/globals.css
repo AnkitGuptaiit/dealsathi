@@ -110,3 +110,13 @@ a { color: var(--indigo); }
 @media (prefers-reduced-motion: reduce) {
   .status::before { animation: none; }
 }
+
+/* Extension page */
+.doc h1 { font-size: clamp(34px, 7vw, 52px); line-height: 1.05; letter-spacing: -0.03em; color: var(--indigo); margin: 24px 0 14px; max-width: 16ch; }
+.doc h2 { font-size: 22px; margin: 32px 0 8px; color: var(--indigo); }
+.doc p, .doc ol { max-width: 62ch; }
+.doc li { margin-bottom: 6px; }
+.doc code { background: var(--indigo-soft); padding: 1px 6px; border-radius: 4px; font-size: 15px; }
+.shot { width: 100%; height: auto; border: 2px solid var(--line); border-radius: 12px; margin: 8px 0 16px; }
+.barlinks { display: flex; gap: 8px; align-items: center; }
+.barlink { color: #fff; font-size: 15px; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.5); }

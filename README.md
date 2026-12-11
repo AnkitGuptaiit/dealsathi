@@ -36,3 +36,11 @@ Each answer is one Claude call with up to 6 web searches. Set a monthly spend li
 
 - Store search URL formats for Croma, Reliance Digital, Tata CLiQ, Myntra, AJIO and Nykaa are best-effort; check them once after deploy.
 - Chats are kept only in the user's browser (localStorage).
+
+## Chrome extension
+
+`extension/` is a Manifest V3 Chrome extension. On Amazon.in and Flipkart product pages it shows a small bar with links to the same product on other Indian stores. The side panel (toolbar icon) can summarise reviews with Chrome's built-in on-device model (Prompt API) when the computer supports it, so there is no AI cost. The zipped build is served from `public/dealsathi-extension.zip`; rebuild it with:
+
+```bash
+(cd extension && zip -qr ../public/dealsathi-extension.zip . -x '.*')
+```
