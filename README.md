@@ -1,10 +1,22 @@
 # DealSathi: an AI shopping friend for India
 
-Tell DealSathi what you want to buy ("best phone under ₹20,000 for camera"). It searches Indian stores in real time, recommends 2 to 4 products with honest trade-offs, and gives one-tap links to compare the price on Amazon, Flipkart, Croma, Reliance Digital, Tata CLiQ, Myntra, AJIO and Nykaa.
+Search once and see the same product's price on Amazon, Flipkart, Croma and Reliance Digital side by side, cheapest first. Ask the assistant (`/assistant`) when you don't know what to buy yet.
 
-This is Phase 1 of a shopping super-app. Later modules: cross-store price compare with real price after card offers, price-drop alerts, quick-commerce basket compare, and a post-purchase tracker. See the PRD for the plan and metrics.
+This is Phase 1 of a shopping super-app. Later modules: real price after card offers, price-drop alerts, quick-commerce basket compare, and a post-purchase tracker. See the PRD for the plan and metrics.
 
-## How it works
+## How the price compare works
+
+Stores don't let other websites read their pages, and the free routes (affiliate APIs) need approval and sales first. So prices are read by the DealSathi Chrome extension, in the shopper's own browser:
+
+- The home page (`app/page.tsx`) talks to the extension through `lib/extension.ts` (Chrome `externally_connectable`, fixed extension ID via the manifest `key`).
+- `extension/src/background.js` searches all four stores at once. Amazon, Flipkart and Reliance Digital send results in their HTML, so an offscreen page fetches and parses them (`offscreen.js`). Croma builds results with JavaScript, so it is opened in a minimised window and read with `chrome.scripting`.
+- `extension/src/extract.js` reads cards (name, price, link, image). `extension/src/match.js` keeps only listings that are the same product: model numbers and sizes must match, and variant words (Pro, Plus, FE) or accessories (case, cover) count against a listing.
+- On Amazon.in and Flipkart product pages, `content.js` shows the other stores' prices in a small box.
+- Results are cached for 10 minutes in session storage. Nothing goes to a server.
+
+Limits: store page layouts change, so readers need upkeep (tests in `extension/test`). A store can ask for a robot check, in which case DealSathi shows a link to that store's search instead. Bank and exchange offers aren't included.
+
+## How the assistant works
 
 - `app/api/chat/route.ts` streams the answer from Claude (`claude-opus-5-5`) with Anthropic's server-side web search, located to India, so prices and models are current.
 - The model ends each answer with a small JSON block of picks. `lib/picks.ts` validates it and the UI renders each pick as a price tag.

@@ -63,7 +63,7 @@ export function storeSearchUrl(
     case "croma":
       return `https://www.croma.com/searchB?q=${q}`;
     case "reliance":
-      return `https://www.reliancedigital.in/search?q=${q}`;
+      return `https://www.reliancedigital.in/products?q=${q}`;
     case "tatacliq":
       return `https://www.tatacliq.com/search/?searchCategory=all&text=${q}`;
     case "myntra":

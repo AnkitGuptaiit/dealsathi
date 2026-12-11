@@ -120,3 +120,60 @@ a { color: var(--indigo); }
 .shot { width: 100%; height: auto; border: 2px solid var(--line); border-radius: 12px; margin: 8px 0 16px; }
 .barlinks { display: flex; gap: 8px; align-items: center; }
 .barlink { color: #fff; font-size: 15px; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.5); }
+
+/* Compare page */
+a.mark { color: #fff; text-decoration: none; }
+.compare { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 40px 16px 96px; }
+.search h1 { font-size: clamp(32px, 6vw, 56px); line-height: 1.02; letter-spacing: -0.035em; margin: 0 0 14px; color: var(--indigo); max-width: 14ch; }
+.lede { color: var(--muted); max-width: 60ch; margin: 0 0 22px; }
+.searchbox { display: flex; gap: 0; border: 3px solid var(--indigo); border-radius: 14px; background: #fff; overflow: hidden; box-shadow: 6px 6px 0 var(--marigold); }
+.searchbox input { flex: 1; min-width: 0; border: 0; padding: 16px 18px; font: inherit; font-size: 20px; color: var(--ink); background: transparent; }
+.searchbox input:focus { outline: none; }
+.searchbox:focus-within { box-shadow: 6px 6px 0 var(--indigo); }
+.searchbox button { border: 0; background: var(--indigo); color: #fff; font: inherit; font-weight: 700; font-size: 18px; padding: 0 26px; cursor: pointer; }
+.searchbox button:disabled { opacity: .55; cursor: default; }
+.examples { font-size: 15px; color: var(--muted); margin: 16px 0 0; }
+.linkish { all: unset; cursor: pointer; color: var(--indigo); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.linkish:hover { text-decoration-color: var(--marigold); }
+.linkish:focus-visible { outline: 3px solid var(--marigold); }
+
+.board { margin-top: 40px; }
+.product { display: flex; gap: 18px; align-items: center; margin-bottom: 22px; }
+.product img { width: 96px; height: 96px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 6px; flex: none; }
+.product .for { margin: 0; font-size: 14px; color: var(--muted); }
+.product h2 { margin: 2px 0 4px; font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+.spread { margin: 0; font-size: 15px; }
+.empty { color: var(--muted); }
+
+.ladder { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rung { display: grid; grid-template-columns: 150px 1fr auto auto; grid-template-areas: "who track amt buy" "who listing listing buy"; column-gap: 16px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.rung.low { border: 2px solid var(--indigo); }
+.who { grid-area: who; font-weight: 700; }
+.track { grid-area: track; height: 10px; background: var(--indigo-soft); border-radius: 99px; overflow: hidden; }
+.fill { display: block; height: 100%; background: var(--indigo); border-radius: 99px; transition: width .5s ease; }
+.low .fill { background: var(--marigold); }
+.wait .fill { width: 30%; background: var(--line); animation: scan 1.2s ease-in-out infinite alternate; }
+@keyframes scan { from { margin-left: 0; } to { margin-left: 70%; } }
+.amt { grid-area: amt; font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; display: flex; align-items: baseline; gap: 8px; }
+.wait .amt { font-weight: 400; font-size: 15px; color: var(--muted); }
+.amt small { font-weight: 600; font-size: 14px; color: #a1361f; }
+.flag { font-style: normal; font-size: 13px; font-weight: 800; background: var(--marigold); color: var(--ink); padding: 2px 8px; border-radius: 6px; }
+.buy { grid-area: buy; text-decoration: none; font-weight: 700; font-size: 15px; background: var(--indigo-soft); color: var(--indigo); padding: 9px 14px; border-radius: 9px; white-space: nowrap; }
+.low .buy { background: var(--indigo); color: #fff; }
+.buy:hover { background: var(--marigold); color: var(--ink); }
+.listing { grid-area: listing; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
+.also { font-size: 15px; color: var(--muted); margin: 18px 0 0; }
+
+.needs { margin-top: 40px; background: #fff; border: 2px dashed var(--indigo); border-radius: 14px; padding: 22px; }
+.needs h2 { margin: 0 0 8px; font-size: 22px; }
+.needs p { margin: 0 0 14px; max-width: 62ch; }
+.cta { display: inline-block; background: var(--indigo); color: #fff; font-weight: 700; text-decoration: none; padding: 11px 18px; border-radius: 10px; }
+.cta:hover { background: var(--marigold); color: var(--ink); }
+
+@media (max-width: 640px) {
+  .rung { grid-template-columns: 1fr auto; grid-template-areas: "who amt" "track track" "listing listing" "buy buy"; row-gap: 8px; }
+  .buy { text-align: center; }
+  .searchbox input { font-size: 17px; padding: 14px; }
+  .searchbox button { padding: 0 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .fill, .wait .fill { transition: none; animation: none; } }

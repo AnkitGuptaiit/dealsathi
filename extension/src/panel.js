@@ -39,6 +39,13 @@ async function load() {
     a.textContent = STORES[s].name;
     list.appendChild(a);
   }
+  const all = document.createElement("a");
+  all.href = `https://dealsathi.vercel.app/?q=${encodeURIComponent(p.query)}`;
+  all.target = "_blank";
+  all.rel = "noopener";
+  all.className = "all";
+  all.textContent = "Compare all prices on one page";
+  list.appendChild(all);
   await checkAi();
 }
 

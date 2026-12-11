@@ -2,21 +2,53 @@
   "manifest_version": 3,
   "name": "DealSathi: compare prices across Indian stores",
   "short_name": "DealSathi",
-  "version": "0.1.0",
-  "description": "On Amazon.in and Flipkart product pages, find the same product on other Indian stores in one tap. Optional on-device AI review summary.",
-  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
-  "action": { "default_title": "DealSathi" },
-  "side_panel": { "default_path": "src/panel.html" },
-  "background": { "service_worker": "src/background.js", "type": "module" },
-  "permissions": ["sidePanel", "storage", "activeTab"],
+  "version": "0.2.0",
+  "description": "Compare prices for the same product across Amazon, Flipkart, Croma and Reliance Digital on one screen. Runs in your own browser.",
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "DealSathi"
+  },
+  "side_panel": {
+    "default_path": "src/panel.html"
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "offscreen",
+    "scripting"
+  ],
   "content_scripts": [
     {
       "matches": [
         "https://www.amazon.in/*",
         "https://www.flipkart.com/*"
       ],
-      "js": ["src/stores.js", "src/product.js", "src/content.js"],
+      "js": [
+        "src/stores.js",
+        "src/match.js",
+        "src/product.js",
+        "src/content.js"
+      ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAhsHXOM6ygH2a9oLNX4FOii84Ay97VCoyCeL1worWgslMNfkIZKdfj8J42+knapk75vwI9TDSsbKNiUl/rU3Dt08Rzy9XMA+QRUUZ0BRbFrf++eful18YOy1u4wDOzRvYF1FtW+iME6QkowH4RXXB6WNvt1LRUI03pGnUgDGNAyktdedonS7pv2+RSzCl1RiRybCN7xZNmdNAsaJ56A3sEuKO/uHqfgS8y486JZ36h3pKBx8pq36ZVFWS6dfJop6VoJ9QqUVImioJLRiesdnH7M4Dw31NrwAhlMjKvVnXLSUw069l2/oS5xi8Un9lUCoC15y9zGvS6kLzfoG8Dg7TQQIDAQAB",
+  "host_permissions": [
+    "https://www.amazon.in/*",
+    "https://www.flipkart.com/*",
+    "https://www.croma.com/*",
+    "https://www.reliancedigital.in/*"
+  ],
+  "externally_connectable": {
+    "matches": [
+      "https://dealsathi.vercel.app/*"
+    ]
+  }
 }

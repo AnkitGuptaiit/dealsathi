@@ -1,258 +1,239 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { extractPicks, formatInr, goHref, visibleText, type Pick } from "@/lib/picks";
-import { STORE_NAMES } from "@/lib/links";
+import { formatInr } from "@/lib/picks";
+import { storeSearchUrl } from "@/lib/links";
+import { compareStores, pingExtension, type StoreResult, COMPARE_STORES } from "@/lib/extension";
 
-type Turn = { role: "user" | "assistant"; content: string };
+const EXAMPLES = ["iPhone 17 256GB", "Samsung Galaxy S24 FE", "Sony WH-1000XM5", "boAt Airdopes 141", "MacBook Air M3"];
 
-const STARTERS = [
-  "Best phone under ₹20,000 for camera",
-  "Laptop for college coding, budget ₹60k",
-  "Wireless earbuds under ₹3,000 for the gym",
-  "Which 1.5 ton AC should I buy for Delhi summers?",
-];
+type ExtState = "checking" | "missing" | "ready";
 
-const STORAGE_KEY = "dealsathi-chat-v1";
-
-export default function Home() {
-  const [turns, setTurns] = useState<Turn[]>([]);
+export default function Compare() {
+  const [ext, setExt] = useState<ExtState>("checking");
   const [input, setInput] = useState("");
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Record<string, StoreResult>>({});
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("");
-  const [error, setError] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const stop = useRef<() => void>(() => {});
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setTurns(JSON.parse(saved));
-    } catch {}
+    pingExtension().then((ok) => {
+      setExt(ok ? "ready" : "missing");
+      const q = new URLSearchParams(location.search).get("q");
+      if (q) {
+        setInput(q);
+        if (ok) run(q);
+        else setQuery(q);
+      }
+    });
+    return () => stop.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (!busy) localStorage.setItem(STORAGE_KEY, JSON.stringify(turns.slice(-20)));
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [turns, busy]);
-
-  async function ask(text: string) {
+  function run(text: string) {
     const q = text.trim();
-    if (!q || busy) return;
-    const history: Turn[] = [...turns, { role: "user", content: q }];
-    setTurns([...history, { role: "assistant", content: "" }]);
-    setInput("");
-    setError("");
-    setStatus("Thinking…");
+    if (!q) return;
+    stop.current();
+    setQuery(q);
+    setResults({});
+    history.replaceState(null, "", `/?q=${encodeURIComponent(q)}`);
+    if (ext === "missing") return;
     setBusy(true);
-
-    let reply = "";
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history }),
-      });
-      if (!res.ok || !res.body) throw new Error(`Request failed (${res.status})`);
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buf = "";
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buf += decoder.decode(value, { stream: true });
-        let nl: number;
-        while ((nl = buf.indexOf("\n")) !== -1) {
-          const line = buf.slice(0, nl);
-          buf = buf.slice(nl + 1);
-          if (!line) continue;
-          const ev = JSON.parse(line) as { t: string; v?: string };
-          if (ev.t === "text" && ev.v) {
-            reply += ev.v;
-            setStatus("");
-            setTurns([...history, { role: "assistant", content: reply }]);
-          } else if (ev.t === "status" && ev.v) {
-            setStatus(ev.v);
-          } else if (ev.t === "error" && ev.v) {
-            setError(ev.v);
-          }
-        }
-      }
-    } catch {
-      setError("Couldn't reach DealSathi. Check your connection and send again.");
-    } finally {
-      setBusy(false);
-      setStatus("");
-      if (!reply) setTurns(history);
-    }
+    stop.current = compareStores(
+      q,
+      (r) => setResults((prev) => ({ ...prev, [r.store]: r })),
+      () => setBusy(false),
+    );
   }
 
-  function startOver() {
-    setTurns([]);
-    setError("");
-    localStorage.removeItem(STORAGE_KEY);
-  }
+  const found = Object.values(results)
+    .filter((r) => r.best)
+    .sort((a, b) => a.best!.price - b.best!.price);
+  const lowest = found[0]?.best?.price ?? 0;
+  const highest = found[found.length - 1]?.best?.price ?? 0;
+  const lead = found[0]?.best;
+  const missing = COMPARE_STORES.filter((s) => results[s.id] && !results[s.id].best);
+  const waiting = COMPARE_STORES.filter((s) => !results[s.id]);
 
   return (
     <div className="shell">
       <header className="bar">
-        <span className="mark">DealSathi</span>
+        <a className="mark" href="/">
+          DealSathi
+        </a>
         <span className="barlinks">
-          <a className="barlink" href="/extension">
-            Chrome extension
+          <a className="barlink" href="/assistant">
+            Ask for advice
           </a>
-          {turns.length > 0 && (
-            <button className="ghost" onClick={startOver} disabled={busy}>
-              New chat
-            </button>
-          )}
+          <a className="barlink" href="/extension">
+            Extension
+          </a>
         </span>
       </header>
 
-      <main className="thread" aria-live="polite">
-        {turns.length === 0 ? (
-          <section className="hello">
-            <h1>Tell me what you want to buy.</h1>
-            <p>
-              Tell me what you need and your budget. I'll show what to check before buying and open
-              Amazon, Flipkart, Croma and other stores already filtered to your budget.
-            </p>
-            <div className="starters">
-              {STARTERS.map((s) => (
-                <button key={s} className="starter" onClick={() => ask(s)}>
-                  {s}
-                </button>
-              ))}
-            </div>
-          </section>
-        ) : (
-          turns.map((t, i) =>
-            t.role === "user" ? (
-              <p key={i} className="you">
-                {t.content}
-              </p>
-            ) : (
-              <Answer key={i} text={t.content} done={!(busy && i === turns.length - 1)} />
-            ),
-          )
-        )}
-        {status && <p className="status">{status}</p>}
-        {error && (
-          <p className="error" role="alert">
-            {error}
+      <main className="compare">
+        <section className="search">
+          <h1>One search. Every store&rsquo;s price.</h1>
+          <p className="lede">
+            Type a product. DealSathi checks Amazon, Flipkart, Croma and Reliance Digital at the same time and lines up
+            the prices for the same item, cheapest first.
           </p>
-        )}
-        <div ref={endRef} />
-      </main>
+          <form
+            className="searchbox"
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(input);
+            }}
+          >
+            <label htmlFor="q" className="sr-only">
+              Product to compare
+            </label>
+            <input
+              id="q"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="e.g. iPhone 17 256GB"
+              autoComplete="off"
+              maxLength={120}
+            />
+            <button type="submit" disabled={!input.trim() || busy}>
+              Compare
+            </button>
+          </form>
+          <p className="examples">
+            Try:{" "}
+            {EXAMPLES.map((e, i) => (
+              <span key={e}>
+                <button
+                  className="linkish"
+                  onClick={() => {
+                    setInput(e);
+                    run(e);
+                  }}
+                >
+                  {e}
+                </button>
+                {i < EXAMPLES.length - 1 ? ", " : ""}
+              </span>
+            ))}
+          </p>
+        </section>
 
-      <form
-        className="composer"
-        onSubmit={(e) => {
-          e.preventDefault();
-          ask(input);
-        }}
-      >
-        <label htmlFor="q" className="sr-only">
-          What do you want to buy?
-        </label>
-        <input
-          id="q"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="e.g. a washing machine for a family of 4"
-          autoComplete="off"
-          maxLength={1000}
-        />
-        <button type="submit" disabled={busy || !input.trim()}>
-          Ask
-        </button>
-      </form>
+        {ext === "missing" && <NeedsExtension query={query} />}
+
+        {ext === "ready" && query && (
+          <section className="board" aria-live="polite" aria-busy={busy}>
+            {lead && (
+              <div className="product">
+                {(found.find((r) => r.best?.img)?.best?.img) && (
+                  <img
+                    src={found.find((r) => r.best?.img)!.best!.img}
+                    alt=""
+                    width={96}
+                    height={96}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => (e.currentTarget.style.display = "none")}
+                  />
+                )}
+                <div>
+                  <p className="for">Results for &ldquo;{query}&rdquo;</p>
+                  <h2>{lead.title}</h2>
+                  {found.length > 1 && highest > lowest && (
+                    <p className="spread">
+                      Prices differ by <strong>{formatInr(highest - lowest)}</strong> across {found.length} stores.
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+            {!lead && !busy && <p className="empty">No store had a close match for &ldquo;{query}&rdquo;. Try adding the brand or model number.</p>}
+
+            <ol className="ladder">
+              {found.map((r, i) => (
+                <li key={r.store} className={i === 0 ? "rung low" : "rung"}>
+                  <span className="who">{r.name}</span>
+                  <span className="track" aria-hidden>
+                    <span className="fill" style={{ width: `${Math.max(18, (r.best!.price / highest) * 100)}%` }} />
+                  </span>
+                  <span className="amt">
+                    {formatInr(r.best!.price)}
+                    {i === 0 ? (
+                      found.length > 1 && <em className="flag">Lowest</em>
+                    ) : (
+                      <small>+{formatInr(r.best!.price - lowest)}</small>
+                    )}
+                  </span>
+                  <a className="buy" href={r.best!.url} target="_blank" rel="noopener noreferrer sponsored">
+                    Buy on {r.name}
+                  </a>
+                  <span className="listing" title={r.best!.title}>
+                    {r.best!.title}
+                  </span>
+                </li>
+              ))}
+              {waiting.map((s) => (
+                <li key={s.id} className="rung wait">
+                  <span className="who">{s.name}</span>
+                  <span className="track" aria-hidden>
+                    <span className="fill" />
+                  </span>
+                  <span className="amt">checking…</span>
+                </li>
+              ))}
+            </ol>
+
+            {missing.length > 0 && (
+              <p className="also">
+                Not matched:{" "}
+                {missing.map((s, i) => (
+                  <span key={s.id}>
+                    <a href={results[s.id].searchUrl} target="_blank" rel="noopener noreferrer sponsored">
+                      search {s.name}
+                    </a>
+                    {results[s.id].status === "blocked" ? " (store asked for a check)" : ""}
+                    {i < missing.length - 1 ? ", " : ""}
+                  </span>
+                ))}
+              </p>
+            )}
+            {!busy && found.length > 0 && (
+              <p className="fine">
+                Prices are read live from each store&rsquo;s search page by your browser, just now. Bank and exchange
+                offers aren&rsquo;t included. Links may earn us a small commission.
+              </p>
+            )}
+          </section>
+        )}
+      </main>
     </div>
   );
 }
 
-function Answer({ text, done }: { text: string; done: boolean }) {
-  const prose = visibleText(text);
-  const picks = done ? extractPicks(text) : [];
+function NeedsExtension({ query }: { query: string }) {
   return (
-    <article className="answer">
-      <Prose text={prose} />
-      {picks.length > 0 && (
-        <div className="tags">
-          {picks.map((p, i) => (
-            <PriceTag key={i} pick={p} />
-          ))}
-        </div>
-      )}
-      {picks.length > 0 && (
-        <p className="fine">Prices change often. Tap a store to see today's price. Links may earn us a small commission.</p>
-      )}
-    </article>
-  );
-}
-
-function PriceTag({ pick }: { pick: Pick }) {
-  return (
-    <div className="tag">
-      <span className="hole" aria-hidden />
-      <h3>{pick.name}</h3>
-      {pick.why && <p className="why">{pick.why}</p>}
-      {pick.priceInr && (
-        <p className="price">
-          {formatInr(pick.priceInr)}
-          {pick.priceSource && (
-            <span className="seen">
-              {" "}
-              seen on{" "}
-              {pick.priceUrl ? (
-                <a href={pick.priceUrl} target="_blank" rel="noopener noreferrer">
-                  {pick.priceSource}
-                </a>
-              ) : (
-                pick.priceSource
-              )}
+    <section className="needs">
+      <h2>Add the free DealSathi extension to see prices here</h2>
+      <p>
+        Stores don&rsquo;t share prices with other websites, so DealSathi reads them through a small extension in your
+        own Chrome browser. Nothing is sent to our server. It works on Chrome, Edge and Brave on a computer.
+      </p>
+      <a className="cta" href="/extension">
+        Get the extension
+      </a>
+      {query && (
+        <p className="also">
+          Meanwhile, search &ldquo;{query}&rdquo; on:{" "}
+          {COMPARE_STORES.map((s, i) => (
+            <span key={s.id}>
+              <a href={storeSearchUrl(s.id, query)} target="_blank" rel="noopener noreferrer">
+                {s.name}
+              </a>
+              {i < COMPARE_STORES.length - 1 ? ", " : ""}
             </span>
-          )}
+          ))}
         </p>
       )}
-      <div className="stores">
-        {pick.stores.map((s) => (
-          <a
-            key={s}
-            className="store"
-            href={goHref(s, pick)}
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-          >
-            {STORE_NAMES[s]}
-          </a>
-        ))}
-      </div>
-    </div>
+    </section>
   );
-}
-
-// Minimal, safe markdown: paragraphs, numbered/bulleted lines and **bold**. No HTML injection.
-function Prose({ text }: { text: string }) {
-  const blocks = text.split(/\n{2,}/).filter(Boolean);
-  return (
-    <>
-      {blocks.map((b, i) => {
-        const lines = b.split("\n");
-        if (lines.every((l) => /^\s*(\d+\.|[-*])\s+/.test(l))) {
-          const ordered = /^\s*\d+\./.test(lines[0]);
-          const items = lines.map((l, j) => <li key={j}>{inline(l.replace(/^\s*(\d+\.|[-*])\s+/, ""))}</li>);
-          return ordered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul>;
-        }
-        return <p key={i}>{inline(b)}</p>;
-      })}
-    </>
-  );
-}
-
-function inline(s: string) {
-  return s.split(/(\*\*[^*]+\*\*|_[^_]+_)/g).map((part, i) => {
-    if (part.startsWith("**") && part.endsWith("**")) return <strong key={i}>{part.slice(2, -2)}</strong>;
-    if (part.length > 2 && part.startsWith("_") && part.endsWith("_")) return <em key={i}>{part.slice(1, -1)}</em>;
-    return part;
-  });
 }

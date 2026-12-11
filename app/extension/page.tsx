@@ -15,17 +15,25 @@ export default function ExtensionPage() {
         </Link>
       </header>
       <main className="thread doc">
-        <h1>Compare prices without leaving the product page.</h1>
+        <h1>See every store&apos;s price on one page.</h1>
         <p>
-          On any Amazon.in or Flipkart product page, DealSathi shows a small panel with one-tap links to the same
-          product on Flipkart, Amazon, Croma, Reliance Digital, Tata CLiQ and Vijay Sales.
+          Stores don&apos;t share live prices with other websites, so the free DealSathi extension reads them in your
+          own browser. Once it&apos;s installed:
         </p>
-        <img src="/extension-amazon.png" alt="DealSathi panel on an Amazon product page, with links to other stores" className="shot" />
-        <p>
-          Click the DealSathi icon to open the side panel. If your computer supports Chrome&apos;s built-in AI, it can
-          also summarise the page&apos;s reviews into pros and cons. That runs on your computer, so nothing is sent to a
-          server.
-        </p>
+        <ul>
+          <li>
+            Search on <Link href="/">dealsathi.vercel.app</Link> and see Amazon, Flipkart, Croma and Reliance Digital
+            prices for the same product side by side, cheapest first.
+          </li>
+          <li>
+            Open any product on Amazon.in or Flipkart and a small box shows what the other stores charge for it, with a
+            link to buy there.
+          </li>
+          <li>
+            Click the DealSathi icon to open the side panel. If your computer supports Chrome&apos;s built-in AI, it can
+            summarise the page&apos;s reviews into pros and cons, on your computer.
+          </li>
+        </ul>
 
         <h2>Install it (2 minutes)</h2>
         <ol>
@@ -39,14 +47,16 @@ export default function ExtensionPage() {
             In Chrome, open <code>chrome://extensions</code> and turn on Developer mode (top right).
           </li>
           <li>Click Load unpacked and choose the unzipped folder.</li>
-          <li>Open a product on Amazon.in or Flipkart. The DealSathi panel appears at the bottom right.</li>
+          <li>Come back to this site and search for a product, or open a product on Amazon.in or Flipkart. If you installed an older version, remove it first.</li>
         </ol>
 
         <h2>Privacy</h2>
         <p>
-          DealSathi reads the product name, price and reviews on Amazon.in and Flipkart product pages only, to build
-          store links and the optional summary. It sends no data to any server and has no account. Store links may
-          include an affiliate ID, which can earn DealSathi a small commission at no cost to you.
+          When you search, the extension opens each store&apos;s normal search page in your browser, the same way you
+          would, and reads the product names and prices. Croma&apos;s page opens briefly in a minimised window because it
+          only shows prices after loading. Results stay in your browser for 10 minutes and are never sent to our
+          server. There is no account. Store links may include an affiliate ID, which can earn DealSathi a small
+          commission at no cost to you.
         </p>
       </main>
     </div>

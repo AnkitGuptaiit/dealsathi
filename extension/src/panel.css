@@ -22,3 +22,4 @@ button:disabled { opacity: .5; cursor: default; }
 .settings label { display: block; margin: 8px 0; font-size: 13px; }
 .settings input { display: block; width: 100%; margin-top: 3px; padding: 7px 9px; border: 1.5px solid #c9cde3; border-radius: 8px; font: inherit; }
 .settings button { margin: 6px 6px 0 0; }
+.all { flex-basis: 100%; background: #1f2a6b !important; color: #fff !important; text-align: center; }
