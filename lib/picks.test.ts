@@ -96,3 +96,15 @@ test("snapshot lookup matches only the same product", () => {
   assert.equal(findSnapshot("MacBook Air M5 24GB 1TB"), null);
   assert.equal(findSnapshot("Dell XPS 13"), null);
 });
+
+import { bestPerStore } from "./shopping.ts";
+test("bestPerStore keeps one same-product offer per store, cheapest first", () => {
+  const r = bestPerStore("iPhone 14 256GB", [
+    { store: "Flipkart", title: "Apple iPhone 14 (Blue, 256 GB)", price: 64999, url: "https://a" },
+    { store: "Flipkart", title: "Apple iPhone 14 (Black, 256 GB)", price: 63999, url: "https://b" },
+    { store: "Croma", title: "Apple iPhone 14 Plus 256GB", price: 70000, url: "https://c" },
+    { store: "Vijay Sales", title: "Apple iPhone 14 256GB Midnight", price: 62990, url: "https://d" },
+    { store: "Amazon.in", title: "iPhone 14 case cover", price: 299, url: "https://e" },
+  ]);
+  assert.deepEqual(r.map((o) => [o.store, o.price]), [["Vijay Sales", 62990], ["Flipkart", 63999]]);
+});

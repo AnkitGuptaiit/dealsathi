@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatInr } from "@/lib/picks";
 import { storeSearchUrl } from "@/lib/links";
 import { findSnapshot } from "@/lib/snapshots";
+import type { ShopOffer } from "@/lib/shopping";
 import { compareStores, pingExtension, type StoreResult, COMPARE_STORES } from "@/lib/extension";
 
 const EXAMPLES = ["iPhone 17 256GB", "Sony WH-1000XM5", "MacBook Air M5", "boAt Airdopes 148 Gen 2"];
@@ -271,6 +272,76 @@ function Offline({ query }: { query: string }) {
             {" "}(Amazon prices need the extension)
           </p>
         )}
+      </section>
+    );
+  }
+  return <ShoppingResults query={query} />;
+}
+
+function ShoppingResults({ query }: { query: string }) {
+  const [state, setState] = useState<{ q: string; status: "loading" | "done"; offers: ShopOffer[] }>({
+    q: query,
+    status: "loading",
+    offers: [],
+  });
+  useEffect(() => {
+    let live = true;
+    setState({ q: query, status: "loading", offers: [] });
+    fetch(`/api/prices?q=${encodeURIComponent(query)}`)
+      .then((r) => r.json())
+      .then((d: { offers?: ShopOffer[] }) => live && setState({ q: query, status: "done", offers: d.offers || [] }))
+      .catch(() => live && setState({ q: query, status: "done", offers: [] }));
+    return () => {
+      live = false;
+    };
+  }, [query]);
+
+  if (state.status === "loading" || state.q !== query) {
+    return (
+      <section className="board" id="results" aria-busy="true">
+        <p className="for">Results for &ldquo;{query}&rdquo;</p>
+        <p className="spread">Looking up prices across Indian stores…</p>
+      </section>
+    );
+  }
+  const offers = state.offers;
+  if (offers.length) {
+    const lowest = offers[0].price;
+    const highest = offers[offers.length - 1].price;
+    return (
+      <section className="board" id="results">
+        <div className="product">
+          <div>
+            <p className="for">Prices from Google Shopping India, today</p>
+            <h2>{offers[0].title}</h2>
+            {offers.length > 1 && (
+              <p className="spread">
+                Prices differ by <strong>{formatInr(highest - lowest)}</strong> across {offers.length} stores.
+              </p>
+            )}
+          </div>
+        </div>
+        <ol className="ladder">
+          {offers.map((o, i) => (
+            <li key={o.store + i} className={i === 0 ? "rung low" : "rung"}>
+              <span className="who">{o.store}</span>
+              <span className="track" aria-hidden>
+                <span className="fill" style={{ width: `${Math.max(18, (o.price / highest) * 100)}%` }} />
+              </span>
+              <span className="amt">
+                {formatInr(o.price)}
+                {i === 0 ? offers.length > 1 && <em className="flag">Lowest</em> : <small>+{formatInr(o.price - lowest)}</small>}
+              </span>
+              <a className="buy" href={o.url} target="_blank" rel="noopener noreferrer">
+                View deal
+              </a>
+              <span className="listing" title={o.title}>
+                {o.title}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="fine">Updated about once a day. The extension below reads each store live.</p>
       </section>
     );
   }
