@@ -177,3 +177,7 @@ a.mark { color: #fff; text-decoration: none; }
   .searchbox button { padding: 0 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .fill, .wait .fill { transition: none; animation: none; } }
+.amt.muted { font-weight: 400; font-size: 15px; color: var(--muted); }
+.steps { margin: 0 0 14px; padding-left: 22px; }
+.steps li { margin: 4px 0; }
+.needs code { background: var(--indigo-soft); padding: 1px 6px; border-radius: 5px; font-size: 15px; }

@@ -14,29 +14,44 @@ async function affiliateIds() {
   return ids || {};
 }
 
-let offscreenReady = null;
-function ensureOffscreen() {
-  if (!offscreenReady) {
-    offscreenReady = (async () => {
-      const has = await chrome.offscreen.hasDocument?.().catch(() => false);
-      if (!has) {
-        await chrome.offscreen.createDocument({
-          url: "src/offscreen.html",
-          reasons: ["DOM_PARSER"],
-          justification: "Read product names and prices from store search pages",
-        });
-      }
-    })().catch((e) => {
-      offscreenReady = null;
-      throw e;
-    });
+async function hasOffscreen() {
+  if (chrome.runtime.getContexts) {
+    const ctx = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
+    return ctx.length > 0;
   }
-  return offscreenReady;
+  return false;
+}
+
+// The offscreen page outlives the service worker, so check for it every time
+// instead of remembering that we made it.
+let creating = null;
+async function ensureOffscreen() {
+  if (await hasOffscreen()) return;
+  if (!creating) {
+    creating = chrome.offscreen
+      .createDocument({
+        url: "src/offscreen.html",
+        reasons: ["DOM_PARSER"],
+        justification: "Read product names and prices from store search pages",
+      })
+      .catch((e) => {
+        if (!/single offscreen/i.test(String(e))) throw e;
+      })
+      .finally(() => {
+        creating = null;
+      });
+  }
+  await creating;
 }
 
 async function fetchCards(store, url) {
-  await ensureOffscreen();
-  return chrome.runtime.sendMessage({ target: "offscreen", type: "fetchCards", store, url });
+  try {
+    await ensureOffscreen();
+    const got = await chrome.runtime.sendMessage({ target: "offscreen", type: "fetchCards", store, url });
+    return got || { status: "error", cards: [] };
+  } catch (e) {
+    return { status: "error", error: String(e), cards: [] };
+  }
 }
 
 // For stores that build results with JavaScript: open the page in a minimised window,

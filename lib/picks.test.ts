@@ -86,3 +86,11 @@ test("price filters reach store URLs", () => {
     "https://www.flipkart.com/search?q=tv&p%5B%5D=facets.price_range.from%3D30000&p%5B%5D=facets.price_range.to%3D45000",
   );
 });
+
+import { findSnapshot } from "./snapshots.ts";
+test("snapshot lookup matches only the same product", () => {
+  assert.equal(findSnapshot("Sony WH-1000XM5")?.product, "Sony WH-1000XM5 headphones");
+  assert.equal(findSnapshot("iphone 17 256 gb")?.product, "Apple iPhone 17 (256 GB)");
+  assert.equal(findSnapshot("iPhone 17 Pro 256GB"), null);
+  assert.equal(findSnapshot("MacBook Air M3"), null);
+});

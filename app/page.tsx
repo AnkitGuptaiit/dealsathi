@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatInr } from "@/lib/picks";
 import { storeSearchUrl } from "@/lib/links";
+import { findSnapshot } from "@/lib/snapshots";
 import { compareStores, pingExtension, type StoreResult, COMPARE_STORES } from "@/lib/extension";
 
 const EXAMPLES = ["iPhone 17 256GB", "Samsung Galaxy S24 FE", "Sony WH-1000XM5", "boAt Airdopes 141", "MacBook Air M3"];
@@ -38,7 +39,10 @@ export default function Compare() {
     setQuery(q);
     setResults({});
     history.replaceState(null, "", `/?q=${encodeURIComponent(q)}`);
-    if (ext === "missing") return;
+    if (ext === "missing") {
+      requestAnimationFrame(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      return;
+    }
     setBusy(true);
     stop.current = compareStores(
       q,
@@ -120,7 +124,8 @@ export default function Compare() {
           </p>
         </section>
 
-        {ext === "missing" && <NeedsExtension query={query} />}
+        {ext === "missing" && query && <Offline query={query} />}
+        {ext === "missing" && <NeedsExtension />}
 
         {ext === "ready" && query && (
           <section className="board" aria-live="polite" aria-busy={busy}>
@@ -210,30 +215,97 @@ export default function Compare() {
   );
 }
 
-function NeedsExtension({ query }: { query: string }) {
+function Offline({ query }: { query: string }) {
+  const snap = findSnapshot(query);
+  if (snap) {
+    const rows = [...snap.prices].sort((a, b) => a.price - b.price);
+    const lowest = rows[0].price;
+    const highest = rows[rows.length - 1].price;
+    return (
+      <section className="board" id="results">
+        <div className="product">
+          <div>
+            <p className="for">Prices we checked on {snap.checked}</p>
+            <h2>{snap.product}</h2>
+            <p className="spread">
+              Prices differed by <strong>{formatInr(highest - lowest)}</strong> across {rows.length} stores. Install the
+              extension below to see today&rsquo;s prices.
+            </p>
+          </div>
+        </div>
+        <ol className="ladder">
+          {rows.map((r, i) => (
+            <li key={r.store} className={i === 0 ? "rung low" : "rung"}>
+              <span className="who">{r.name}</span>
+              <span className="track" aria-hidden>
+                <span className="fill" style={{ width: `${Math.max(18, (r.price / highest) * 100)}%` }} />
+              </span>
+              <span className="amt">
+                {formatInr(r.price)}
+                {i === 0 ? <em className="flag">Lowest</em> : <small>+{formatInr(r.price - lowest)}</small>}
+              </span>
+              <a className="buy" href={storeSearchUrl(r.store, query)} target="_blank" rel="noopener noreferrer sponsored">
+                Open {r.name}
+              </a>
+              <span className="listing">{r.title}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+  }
+  return (
+    <section className="board" id="results">
+      <div className="product">
+        <div>
+          <p className="for">Results for &ldquo;{query}&rdquo;</p>
+          <h2>Live prices need the free extension</h2>
+          <p className="spread">Until it&rsquo;s installed, open this search in each store with one click:</p>
+        </div>
+      </div>
+      <ol className="ladder">
+        {COMPARE_STORES.map((s) => (
+          <li key={s.id} className="rung">
+            <span className="who">{s.name}</span>
+            <span className="track" aria-hidden>
+              <span className="fill" style={{ width: 0 }} />
+            </span>
+            <span className="amt muted">price hidden</span>
+            <a className="buy" href={storeSearchUrl(s.id, query)} target="_blank" rel="noopener noreferrer sponsored">
+              Open {s.name}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function NeedsExtension() {
   return (
     <section className="needs">
-      <h2>Add the free DealSathi extension to see prices here</h2>
+      <h2>See live prices from all 4 stores on this page</h2>
       <p>
-        Stores don&rsquo;t share prices with other websites, so DealSathi reads them through a small extension in your
-        own Chrome browser. Nothing is sent to our server. It works on Chrome, Edge and Brave on a computer.
+        Stores don&rsquo;t share prices with other websites, so DealSathi reads them through a small free extension in
+        your own Chrome, Edge or Brave on a computer. Nothing is sent to our server. Setup takes 2 minutes:
       </p>
-      <a className="cta" href="/extension">
-        Get the extension
-      </a>
-      {query && (
-        <p className="also">
-          Meanwhile, search &ldquo;{query}&rdquo; on:{" "}
-          {COMPARE_STORES.map((s, i) => (
-            <span key={s.id}>
-              <a href={storeSearchUrl(s.id, query)} target="_blank" rel="noopener noreferrer">
-                {s.name}
-              </a>
-              {i < COMPARE_STORES.length - 1 ? ", " : ""}
-            </span>
-          ))}
-        </p>
-      )}
+      <ol className="steps">
+        <li>
+          <a href="/dealsathi-extension.zip" download>
+            Download the extension
+          </a>{" "}
+          and unzip it.
+        </li>
+        <li>
+          Open <code>chrome://extensions</code> and turn on Developer mode (top right).
+        </li>
+        <li>Click Load unpacked and pick the unzipped folder.</li>
+        <li>Reload this page and press Compare.</li>
+      </ol>
+      <p className="fine">
+        Installed an older DealSathi? Remove it first, it can&rsquo;t talk to this page. Not on a computer?{" "}
+        <a href="/assistant">Ask for buying advice</a> instead.
+      </p>
     </section>
   );
 }

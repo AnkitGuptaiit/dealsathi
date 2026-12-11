@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "DealSathi: compare prices across Indian stores",
   "short_name": "DealSathi",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Compare prices for the same product across Amazon, Flipkart, Croma and Reliance Digital on one screen. Runs in your own browser.",
   "icons": {
     "16": "icons/16.png",
