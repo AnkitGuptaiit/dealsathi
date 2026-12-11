@@ -92,5 +92,7 @@ test("snapshot lookup matches only the same product", () => {
   assert.equal(findSnapshot("Sony WH-1000XM5")?.product, "Sony WH-1000XM5 headphones");
   assert.equal(findSnapshot("iphone 17 256 gb")?.product, "Apple iPhone 17 (256 GB)");
   assert.equal(findSnapshot("iPhone 17 Pro 256GB"), null);
-  assert.equal(findSnapshot("MacBook Air M3"), null);
+  assert.equal(findSnapshot("MacBook Air M3")?.product, "Apple MacBook Air M3 (16 GB, 256 GB)");
+  assert.equal(findSnapshot("MacBook Air M5 24GB 1TB"), null);
+  assert.equal(findSnapshot("Dell XPS 13"), null);
 });

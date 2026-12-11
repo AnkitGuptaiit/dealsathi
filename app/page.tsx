@@ -6,7 +6,7 @@ import { storeSearchUrl } from "@/lib/links";
 import { findSnapshot } from "@/lib/snapshots";
 import { compareStores, pingExtension, type StoreResult, COMPARE_STORES } from "@/lib/extension";
 
-const EXAMPLES = ["iPhone 17 256GB", "Samsung Galaxy S24 FE", "Sony WH-1000XM5", "boAt Airdopes 141", "MacBook Air M3"];
+const EXAMPLES = ["iPhone 17 256GB", "Sony WH-1000XM5", "MacBook Air M5", "boAt Airdopes 148 Gen 2"];
 
 type ExtState = "checking" | "missing" | "ready";
 
@@ -62,7 +62,7 @@ export default function Compare() {
 
   return (
     <div className="shell">
-      <header className="bar">
+      <header className="bar flat">
         <a className="mark" href="/">
           DealSathi
         </a>
@@ -228,8 +228,14 @@ function Offline({ query }: { query: string }) {
             <p className="for">Prices we checked on {snap.checked}</p>
             <h2>{snap.product}</h2>
             <p className="spread">
-              Prices differed by <strong>{formatInr(highest - lowest)}</strong> across {rows.length} stores. Install the
-              extension below to see today&rsquo;s prices.
+              {rows.length > 1 ? (
+                <>
+                  Prices differed by <strong>{formatInr(highest - lowest)}</strong> across {rows.length} stores.{" "}
+                </>
+              ) : (
+                <>Only {rows[0].name} had this exact model. </>
+              )}
+              Install the extension below to see today&rsquo;s prices.
             </p>
           </div>
         </div>
@@ -242,7 +248,7 @@ function Offline({ query }: { query: string }) {
               </span>
               <span className="amt">
                 {formatInr(r.price)}
-                {i === 0 ? <em className="flag">Lowest</em> : <small>+{formatInr(r.price - lowest)}</small>}
+                {i === 0 ? rows.length > 1 && <em className="flag">Lowest</em> : <small>+{formatInr(r.price - lowest)}</small>}
               </span>
               <a className="buy" href={storeSearchUrl(r.store, query)} target="_blank" rel="noopener noreferrer sponsored">
                 Open {r.name}
@@ -251,32 +257,38 @@ function Offline({ query }: { query: string }) {
             </li>
           ))}
         </ol>
+        {COMPARE_STORES.some((s) => !rows.find((r) => r.store === s.id)) && (
+          <p className="also">
+            Not listed or a different model on:{" "}
+            {COMPARE_STORES.filter((s) => !rows.find((r) => r.store === s.id)).map((s, i, arr) => (
+              <span key={s.id}>
+                <a href={storeSearchUrl(s.id, query)} target="_blank" rel="noopener noreferrer sponsored">
+                  {s.name}
+                </a>
+                {i < arr.length - 1 ? ", " : ""}
+              </span>
+            ))}
+            {" "}(Amazon prices need the extension)
+          </p>
+        )}
       </section>
     );
   }
   return (
     <section className="board" id="results">
-      <div className="product">
-        <div>
-          <p className="for">Results for &ldquo;{query}&rdquo;</p>
-          <h2>Live prices need the free extension</h2>
-          <p className="spread">Until it&rsquo;s installed, open this search in each store with one click:</p>
-        </div>
-      </div>
-      <ol className="ladder">
+      <p className="for">Results for &ldquo;{query}&rdquo;</p>
+      <h2 className="offline-h">We haven&rsquo;t checked this product yet</h2>
+      <p className="spread">
+        Install the free extension below and this page fills with live prices from all 4 stores. For now, open the
+        search in each store:
+      </p>
+      <div className="storebtns">
         {COMPARE_STORES.map((s) => (
-          <li key={s.id} className="rung">
-            <span className="who">{s.name}</span>
-            <span className="track" aria-hidden>
-              <span className="fill" style={{ width: 0 }} />
-            </span>
-            <span className="amt muted">price hidden</span>
-            <a className="buy" href={storeSearchUrl(s.id, query)} target="_blank" rel="noopener noreferrer sponsored">
-              Open {s.name}
-            </a>
-          </li>
+          <a key={s.id} className="buy" href={storeSearchUrl(s.id, query)} target="_blank" rel="noopener noreferrer sponsored">
+            {s.name}
+          </a>
         ))}
-      </ol>
+      </div>
     </section>
   );
 }

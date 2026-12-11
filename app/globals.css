@@ -181,3 +181,7 @@ a.mark { color: #fff; text-decoration: none; }
 .steps { margin: 0 0 14px; padding-left: 22px; }
 .steps li { margin: 4px 0; }
 .needs code { background: var(--indigo-soft); padding: 1px 6px; border-radius: 5px; font-size: 15px; }
+.bar.flat { position: static; }
+.offline-h { margin: 2px 0 6px; font-size: 22px; }
+.storebtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.board > .for { margin: 0; font-size: 14px; color: var(--muted); }
