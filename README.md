@@ -4,6 +4,21 @@ Search once and see the same product's price on Amazon, Flipkart, Croma and Reli
 
 This is Phase 1 of a shopping super-app. Later modules: real price after card offers, price-drop alerts, quick-commerce basket compare, and a post-purchase tracker. See the PRD for the plan and metrics.
 
+## Product decisions and evals
+
+- **Trust over coverage.** A price shows only when it came from a real store result, with a link. A wrong match is worse than a missed one, because it puts a false number in the "cheapest" column, so precision is the metric protected first.
+- **Matching eval.** 55 hand-labelled store listings plus 14 held out for products the matcher never saw (`evals/match`, run with `npm run eval:match`).
+
+| Matcher | Set | Precision | Recall | Accuracy |
+|---|---|---|---|---|
+| v1 | Tuning, 55 | 86% | 76% | 78% |
+| v2 (current) | Tuning, 55 | 97% | 94% | 95% |
+| v1 and v2 | Held-out, 14 | 86% | 75% | 79% |
+
+Rule fixes help only on title formats already seen. Next: send uncertain listings (score 0.4 to 0.85) to a small model for a same-or-different check, and ship it only if it beats v2 on both sets. Details in `evals/match/RESULTS.md`.
+
+- **North-star metric:** click-outs per search, logged by `/go`.
+
 ## How the price compare works
 
 Stores don't let other websites read their pages, and the free routes (affiliate APIs) need approval and sales first. So prices are read by the DealSathi Chrome extension, in the shopper's own browser:
