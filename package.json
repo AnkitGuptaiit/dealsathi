@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test --experimental-strip-types lib/*.test.ts extension/test/*.test.mjs"
+    "test": "node --test --experimental-strip-types lib/*.test.ts extension/test/*.test.mjs",
+    "eval:match": "node --experimental-strip-types evals/match/run.mjs v2 && node --experimental-strip-types evals/match/run.mjs v2 ./holdout.jsonl"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
